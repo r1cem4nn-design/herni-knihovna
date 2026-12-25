@@ -1,0 +1,1035 @@
+<!-- ... existing code ... -->
+                    <script>
+                        // Bezpečné nastavení konfigurace Tailwindu bez ReferenceError při chybějícím nebo opožděném CDN
+                        (function () {
+                            const customConfig = {
+                                darkMode: 'class',
+                                theme: {
+                                    extend: {
+                                        colors: {
+                                            switch: '#E60012',
+                                            switch2: '#B8001A',
+                                            ps5: '#00439C',
+                                            ps4: '#003791',
+                                            xbox: '#107C10',
+                                        }
+                                    }
+                                }
+                            };
+                            let configApplied = false;
+
+                            // Aplikuje konfiguraci pouze tehdy, pokud je objekt tailwind skutečně dostupný
+                            function applyTailwindConfig() {
+                                if (configApplied) return true;
+                                try {
+                                    if (typeof window.tailwind !== 'undefined' && window.tailwind) {
+                                        window.tailwind.config = customConfig;
+                                        configApplied = true;
+                                        return true;
+                                    }
+                                } catch (e) {
+                                    console.warn('Tailwind konfiguraci se nepodařilo použít:', e);
+                                }
+                                return false;
+                            }
+
+                            // Počká na existující skript Tailwind CDN, nebo jej dynamicky doplní, pokud v dokumentu chybí
+                            function ensureTailwindLoaded() {
+                                if (applyTailwindConfig()) return;
+                                const existingScript = document.querySelector('script[src*="tailwindcss"]');
+                                if (existingScript) {
+                                    existingScript.addEventListener('load', applyTailwindConfig, { once: true });
+                                } else {
+                                    const fallbackScript = document.createElement('script');
+                                    fallbackScript.src = 'https://cdn.tailwindcss.com';
+                                    fallbackScript.onload = applyTailwindConfig;
+                                    fallbackScript.onerror = function () {
+                                        console.warn('Tailwind CDN se nepodařilo načíst.');
+                                    };
+                                    document.head.appendChild(fallbackScript);
+                                }
+                            }
+
+                            if (!applyTailwindConfig()) {
+                                if (document.readyState === 'loading') {
+                                    document.addEventListener('DOMContentLoaded', ensureTailwindLoaded, { once: true });
+                                } else {
+                                    ensureTailwindLoaded();
+                                }
+                                window.addEventListener('load', applyTailwindConfig, { once: true });
+                            }
+                        })();
+                    </script>
+<!-- ... existing code ... -->
+        /* Realistický poměr stran krabičky 3:4 */
+        .game-box {
+            aspect-ratio: 3 / 4;
+        }
+        /* Material Design 3 aktivní pilulka ve spodní navigaci */
+        .m3-pill {
+            transition: background-color 0.2s ease, transform 0.2s ease;
+        }
+        /* Stylizovaná typografická loga podle žánru */
+        .logo-shadow {
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85), 0 0 2px rgba(0, 0, 0, 0.9);
+        }
+        /* Skrytí posuvníku u filtrů */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Záložní CSS třídy pro barvy platforem pro případ nedostupného nebo opožděného Tailwind CDN */
+        .bg-switch { background-color: #E60012; }
+        .bg-switch2 { background-color: #B8001A; }
+        .bg-ps5 { background-color: #00439C; }
+        .bg-ps4 { background-color: #003791; }
+        .bg-xbox { background-color: #107C10; }
+        .text-switch { color: #E60012; }
+        .text-switch2 { color: #B8001A; }
+        .text-ps5 { color: #00439C; }
+        .text-ps4 { color: #003791; }
+        .text-xbox { color: #107C10; }
+        .border-ps5 { border-color: #00439C; }
+    </style>
+<!-- ... existing code ... -->
+            <!-- ZÁLOŽKA 1: KATALOG -->
+            <section id="tab-catalog" class="space-y-3">
+                <!-- Info lišta pro nově přidané hry z měsíční aktualizace -->
+                <div id="catalog-new-banner" class="hidden p-3 rounded-2xl bg-indigo-500/10 border border-indigo-500/25 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-black shrink-0">NOVÉ</span>
+                        <p id="catalog-new-banner-text" class="text-xs font-semibold text-indigo-700 dark:text-indigo-200 truncate">Nově přidané hry v katalogu</p>
+                    </div>
+                    <button id="clear-new-badges-btn" class="h-8 px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-bold shrink-0 hover:bg-slate-100 dark:hover:bg-slate-800">
+                        Vyčistit štítky
+                    </button>
+                </div>
+
+                <!-- Vyhledávání a filtry platforem (všech 4 + Nově přidané) -->
+                <div class="space-y-2.5">
+                    <div class="relative">
+                        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <input id="search-input" type="search" placeholder="Hledat hru nebo žánr..." class="w-full h-11 pl-10 pr-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+
+                    <div id="platform-filters" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+                        <button data-platform="all" class="platform-chip h-9 px-3.5 rounded-full text-xs font-bold whitespace-nowrap bg-slate-900 text-white dark:bg-white dark:text-slate-950 shrink-0 transition-all">Vše</button>
+                        <button data-platform="Switch" class="platform-chip h-9 px-3.5 rounded-full text-xs font-bold whitespace-nowrap bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 shrink-0 transition-all">Switch</button>
+                        <button data-platform="Switch 2" class="platform-chip h-9 px-3.5 rounded-full text-xs font-bold whitespace-nowrap bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 shrink-0 transition-all">Switch 2</button>
+                        <button data-platform="PS5" class="platform-chip h-9 px-3.5 rounded-full text-xs font-bold whitespace-nowrap bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 shrink-0 transition-all">PS5</button>
+                        <button data-platform="PS4" class="platform-chip h-9 px-3.5 rounded-full text-xs font-bold whitespace-nowrap bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 shrink-0 transition-all">PS4</button>
+                        <button data-platform="Xbox" class="platform-chip h-9 px-3.5 rounded-full text-xs font-bold whitespace-nowrap bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 shrink-0 transition-all">Xbox</button>
+                        <button data-platform="NEW" class="platform-chip h-9 px-3.5 rounded-full text-xs font-bold whitespace-nowrap bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-300 border border-indigo-300/70 dark:border-indigo-700/70 shrink-0 transition-all">✨ Nově přidané</button>
+                    </div>
+                </div>
+
+                <!-- Mřížka karet her (2 sloupce na mobilu pro realistické krabičky) -->
+                <div id="catalog-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                    <!-- Karty her se vygenerují dynamicky -->
+                </div>
+            </section>
+<!-- ... existing code ... -->
+                <!-- Automatická měsíční aktualizace katalogu -->
+                <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <h3 class="text-sm font-bold">Měsíční aktualizace katalogu</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Automaticky přidává nové hry pro Switch, Switch 2, PS5, PS4 a Xbox.</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                            <input id="sync-auto-toggle" type="checkbox" class="sr-only peer">
+                            <div class="w-11 h-6 bg-slate-200 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                        </label>
+                    </div>
+
+                    <!-- Stav synchronizace -->
+                    <div id="sync-status-card" class="p-3 rounded-xl bg-slate-100/80 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 grid grid-cols-3 gap-2 text-center">
+                        <div>
+                            <p class="text-[10px] font-bold text-slate-500 dark:text-slate-400">Poslední</p>
+                            <p id="sync-last-date" class="text-[11px] font-extrabold mt-0.5">Nikdy</p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-bold text-slate-500 dark:text-slate-400">Příští kontrola</p>
+                            <p id="sync-next-date" class="text-[11px] font-extrabold mt-0.5">–</p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-bold text-slate-500 dark:text-slate-400">Přidáno</p>
+                            <p id="sync-added-count" class="text-[11px] font-extrabold text-indigo-500 mt-0.5">0</p>
+                        </div>
+                    </div>
+
+                    <!-- Zdroj 1: Vzdálený JSON katalog -->
+                    <div class="space-y-1.5">
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300">Zdroj 1: Vlastní vzdálený katalog (JSON URL)</label>
+                        <input id="sync-json-url-input" type="url" placeholder="https://tvoje-stranka.github.io/katalog/catalog.json" class="w-full h-10 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+
+                    <!-- Zdroj 2: RAWG API volby -->
+                    <div class="space-y-2 pt-1 border-t border-slate-200/70 dark:border-slate-700/70">
+                        <p class="text-[11px] font-bold text-slate-600 dark:text-slate-300">Sledované platformy (RAWG API)</p>
+                        <div class="grid grid-cols-2 gap-1.5 text-xs">
+                            <label class="flex items-center gap-2 p-2 rounded-xl bg-slate-100 dark:bg-slate-800 cursor-pointer"><input type="checkbox" class="sync-plat-cb rounded text-indigo-600" value="Switch" checked><span>Nintendo Switch</span></label>
+                            <label class="flex items-center gap-2 p-2 rounded-xl bg-slate-100 dark:bg-slate-800 cursor-pointer"><input type="checkbox" class="sync-plat-cb rounded text-indigo-600" value="Switch 2" checked><span>Switch 2</span></label>
+                            <label class="flex items-center gap-2 p-2 rounded-xl bg-slate-100 dark:bg-slate-800 cursor-pointer"><input type="checkbox" class="sync-plat-cb rounded text-indigo-600" value="PS5" checked><span>PlayStation 5</span></label>
+                            <label class="flex items-center gap-2 p-2 rounded-xl bg-slate-100 dark:bg-slate-800 cursor-pointer"><input type="checkbox" class="sync-plat-cb rounded text-indigo-600" value="PS4" checked><span>PlayStation 4</span></label>
+                            <label class="flex items-center gap-2 p-2 rounded-xl bg-slate-100 dark:bg-slate-800 cursor-pointer col-span-2"><input type="checkbox" class="sync-plat-cb rounded text-indigo-600" value="Xbox" checked><span>Xbox (Series X|S / One)</span></label>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1">Min. hodnocení (Metacritic)</label>
+                                <select id="sync-min-rating" class="w-full h-10 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+                                    <option value="0">Všechny hry</option>
+                                    <option value="70" selected>Od 70 bodů</option>
+                                    <option value="80">Od 80 bodů</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1">Max. her / platformu</label>
+                                <select id="sync-limit-per-plat" class="w-full h-10 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+                                    <option value="5">5 her</option>
+                                    <option value="10" selected>10 her</option>
+                                    <option value="15">15 her</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <button id="save-sync-settings-btn" class="h-11 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold shrink-0">Uložit nastavení</button>
+                        <button id="run-sync-now-btn" class="flex-1 h-11 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors">
+                            <span id="run-sync-spinner" class="hidden w-3.5 h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
+                            <span id="run-sync-label">Zkontrolovat nové hry teď</span>
+                        </button>
+                    </div>
+
+                    <!-- Historie synchronizací -->
+                    <div class="space-y-1.5 pt-1 border-t border-slate-200/70 dark:border-slate-700/70">
+                        <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Poslední synchronizace</p>
+                        <div id="sync-history-list" class="space-y-1 text-[11px] text-slate-600 dark:text-slate-400">
+                            <p class="italic text-slate-400">Zatím žádná synchronizace neproběhla.</p>
+                        </div>
+                    </div>
+
+                    <!-- Rozbalovací návod pro GitHub Actions -->
+                    <details class="rounded-xl bg-slate-100/80 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 overflow-hidden">
+                        <summary class="p-3 text-xs font-bold cursor-pointer select-none">Jak nastavit plně automatickou měsíční aktualizaci bez API klíče v telefonu</summary>
+                        <div class="px-3 pb-3 space-y-2.5 text-[11px] text-slate-600 dark:text-slate-400">
+                            <p>1. Založ si repozitář na GitHubu a povol GitHub Pages.</p>
+                            <p>2. Přidej do repozitáře tajný klíč <code>RAWG_API_KEY</code> (Settings → Secrets → Actions).</p>
+                            <p>3. Vlož následující soubory. Každého 1. dne v měsíci se automaticky aktualizuje <code>catalog.json</code>:</p>
+                            <div class="flex gap-2">
+                                <button type="button" id="copy-catalog-json-btn" class="flex-1 h-9 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold">Kopírovat ukázku catalog.json</button>
+                                <button type="button" id="copy-gh-action-btn" class="flex-1 h-9 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold">Kopírovat GitHub Actions YAML</button>
+                            </div>
+                        </div>
+                    </details>
+                </div>
+
+                <!-- API integrace pro obaly a loga -->
+<!-- ... existing code ... -->
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-bold mb-1.5 text-slate-600 dark:text-slate-300">Platforma</label>
+                            <select id="new-platform" class="w-full h-11 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="Switch">Nintendo Switch</option>
+                                <option value="Switch 2">Nintendo Switch 2</option>
+                                <option value="PS5">PlayStation 5</option>
+                                <option value="PS4">PlayStation 4</option>
+                                <option value="Xbox">Xbox (Series X|S / One)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1.5 text-slate-600 dark:text-slate-300">Rok vydání</label>
+                            <input id="new-year" type="number" min="2010" max="2035" value="2026" class="w-full h-11 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+<!-- ... existing code ... -->
+        // ============================================================
+        // 1. PŘEDNAHRANÝ KATALOG HER (116 REÁLNÝCH HER PRO 5 PLATFOREM)
+        // ============================================================
+        const DEFAULT_GAMES = [
+            // Nintendo Switch (26 her)
+            { id: 'sw-zelda-botw', title: 'The Legend of Zelda: Breath of the Wild', platform: 'Switch', genre: 'Akční RPG / Open-world', year: 2017 },
+            { id: 'sw-zelda-totk', title: 'The Legend of Zelda: Tears of the Kingdom', platform: 'Switch', genre: 'Akční RPG / Open-world', year: 2023 },
+            { id: 'sw-mario-odyssey', title: 'Super Mario Odyssey', platform: 'Switch', genre: 'Plošinovka', year: 2017 },
+            { id: 'sw-mk8d', title: 'Mario Kart 8 Deluxe', platform: 'Switch', genre: 'Závodní', year: 2017 },
+            { id: 'sw-ssbu', title: 'Super Smash Bros. Ultimate', platform: 'Switch', genre: 'Bojová', year: 2018 },
+            { id: 'sw-acnh', title: 'Animal Crossing: New Horizons', platform: 'Switch', genre: 'Simulátor', year: 2020 },
+            { id: 'sw-metroid-dread', title: 'Metroid Dread', platform: 'Switch', genre: 'Metroidvania', year: 2021 },
+            { id: 'sw-lm3', title: "Luigi's Mansion 3", platform: 'Switch', genre: 'Adventúra', year: 2019 },
+            { id: 'sw-mario-wonder', title: 'Super Mario Bros. Wonder', platform: 'Switch', genre: 'Plošinovka', year: 2023 },
+            { id: 'sw-smp-jamboree', title: 'Super Mario Party Jamboree', platform: 'Switch', genre: 'Párty', year: 2024 },
+            { id: 'sw-mario-rpg', title: 'Super Mario RPG', platform: 'Switch', genre: 'RPG', year: 2023 },
+            { id: 'sw-paper-mario', title: 'Paper Mario: The Thousand-Year Door', platform: 'Switch', genre: 'RPG', year: 2024 },
+            { id: 'sw-xc3', title: 'Xenoblade Chronicles 3', platform: 'Switch', genre: 'JRPG', year: 2022 },
+            { id: 'sw-fe3h', title: 'Fire Emblem: Three Houses', platform: 'Switch', genre: 'Taktické RPG', year: 2019 },
+            { id: 'sw-pkmn-arceus', title: 'Pokémon Legends: Arceus', platform: 'Switch', genre: 'Akční RPG', year: 2022 },
+            { id: 'sw-pkmn-scarlet', title: 'Pokémon Scarlet', platform: 'Switch', genre: 'RPG', year: 2022 },
+            { id: 'sw-splatoon3', title: 'Splatoon 3', platform: 'Switch', genre: 'Střílečka', year: 2022 },
+            { id: 'sw-kirby-fl', title: 'Kirby and the Forgotten Land', platform: 'Switch', genre: 'Plošinovka', year: 2022 },
+            { id: 'sw-pikmin4', title: 'Pikmin 4', platform: 'Switch', genre: 'Strategie', year: 2023 },
+            { id: 'sw-dkctf', title: 'Donkey Kong Country: Tropical Freeze', platform: 'Switch', genre: 'Plošinovka', year: 2018 },
+            { id: 'sw-hollow-knight', title: 'Hollow Knight', platform: 'Switch', genre: 'Metroidvania', year: 2018 },
+            { id: 'sw-hades', title: 'Hades', platform: 'Switch', genre: 'Roguelike', year: 2020 },
+            { id: 'sw-stardew', title: 'Stardew Valley', platform: 'Switch', genre: 'Simulátor / RPG', year: 2017 },
+            { id: 'sw-bayonetta3', title: 'Bayonetta 3', platform: 'Switch', genre: 'Akční', year: 2022 },
+            { id: 'sw-octopath2', title: 'Octopath Traveler II', platform: 'Switch', genre: 'JRPG', year: 2023 },
+            { id: 'sw-cuphead', title: 'Cuphead', platform: 'Switch', genre: 'Plošinovka / Akční', year: 2019 },
+
+            // Nintendo Switch 2 (16 her)
+            { id: 'sw2-mk-world', title: 'Mario Kart World', platform: 'Switch 2', genre: 'Závodní', year: 2025 },
+            { id: 'sw2-dk-bananza', title: 'Donkey Kong Bananza', platform: 'Switch 2', genre: 'Plošinovka / Akční', year: 2025 },
+            { id: 'sw2-metroid-prime4', title: 'Metroid Prime 4: Beyond', platform: 'Switch 2', genre: 'Akční adventura', year: 2025 },
+            { id: 'sw2-pkmn-za', title: 'Pokémon Legends: Z-A', platform: 'Switch 2', genre: 'Akční RPG', year: 2025 },
+            { id: 'sw2-hw-imprisonment', title: 'Hyrule Warriors: Age of Imprisonment', platform: 'Switch 2', genre: 'Akční', year: 2025 },
+            { id: 'sw2-kirby-air', title: 'Kirby Air Riders', platform: 'Switch 2', genre: 'Závodní', year: 2025 },
+            { id: 'sw2-drag-x-drive', title: 'Drag x Drive', platform: 'Switch 2', genre: 'Sportovní', year: 2025 },
+            { id: 'sw2-zelda-botw-s2', title: 'Zelda: Breath of the Wild – Switch 2 Edition', platform: 'Switch 2', genre: 'Akční RPG / Open-world', year: 2025 },
+            { id: 'sw2-zelda-totk-s2', title: 'Zelda: Tears of the Kingdom – Switch 2 Edition', platform: 'Switch 2', genre: 'Akční RPG / Open-world', year: 2025 },
+            { id: 'sw2-smp-jamboree-s2', title: 'Super Mario Party Jamboree – Switch 2 Edition', platform: 'Switch 2', genre: 'Párty', year: 2025 },
+            { id: 'sw2-kirby-fl-s2', title: 'Kirby and the Forgotten Land – Switch 2 Edition', platform: 'Switch 2', genre: 'Plošinovka', year: 2025 },
+            { id: 'sw2-cp2077-ue', title: 'Cyberpunk 2077: Ultimate Edition', platform: 'Switch 2', genre: 'Akční RPG', year: 2025 },
+            { id: 'sw2-split-fiction', title: 'Split Fiction', platform: 'Switch 2', genre: 'Kooperativní adventura', year: 2025 },
+            { id: 'sw2-sf6', title: 'Street Fighter 6', platform: 'Switch 2', genre: 'Bojová', year: 2025 },
+            { id: 'sw2-elden-ring-tarnished', title: 'Elden Ring: Tarnished Edition', platform: 'Switch 2', genre: 'Akční RPG', year: 2025 },
+            { id: 'sw2-silksong', title: 'Hollow Knight: Silksong', platform: 'Switch 2', genre: 'Metroidvania', year: 2025 },
+
+            // PlayStation 5 (28 her)
+            { id: 'ps5-astro-bot', title: 'Astro Bot', platform: 'PS5', genre: 'Plošinovka', year: 2024 },
+            { id: 'ps5-demons-souls', title: "Demon's Souls", platform: 'PS5', genre: 'Akční RPG', year: 2020 },
+            { id: 'ps5-ratchet-rift', title: 'Ratchet & Clank: Rift Apart', platform: 'PS5', genre: 'Akční / Plošinovka', year: 2021 },
+            { id: 'ps5-returnal', title: 'Returnal', platform: 'PS5', genre: 'Střílečka / Roguelike', year: 2021 },
+            { id: 'ps5-spiderman2', title: "Marvel's Spider-Man 2", platform: 'PS5', genre: 'Akční adventura', year: 2023 },
+            { id: 'ps5-gow-ragnarok', title: 'God of War Ragnarök', platform: 'PS5', genre: 'Akční adventura', year: 2022 },
+            { id: 'ps5-hfw', title: 'Horizon Forbidden West', platform: 'PS5', genre: 'Akční RPG', year: 2022 },
+            { id: 'ps5-gt7', title: 'Gran Turismo 7', platform: 'PS5', genre: 'Závodní', year: 2022 },
+            { id: 'ps5-helldivers2', title: 'Helldivers 2', platform: 'PS5', genre: 'Střílečka', year: 2024 },
+            { id: 'ps5-ff7-rebirth', title: 'Final Fantasy VII Rebirth', platform: 'PS5', genre: 'JRPG', year: 2024 },
+            { id: 'ps5-bg3', title: "Baldur's Gate 3", platform: 'PS5', genre: 'RPG', year: 2023 },
+            { id: 'ps5-elden-ring', title: 'Elden Ring', platform: 'PS5', genre: 'Akční RPG', year: 2022 },
+            { id: 'ps5-stellar-blade', title: 'Stellar Blade', platform: 'PS5', genre: 'Akční', year: 2024 },
+            { id: 'ps5-wukong', title: 'Black Myth: Wukong', platform: 'PS5', genre: 'Akční RPG', year: 2024 },
+            { id: 'ps5-ghost-yotei', title: 'Ghost of Yōtei', platform: 'PS5', genre: 'Akční adventura', year: 2025 },
+            { id: 'ps5-ds2', title: 'Death Stranding 2: On the Beach', platform: 'PS5', genre: 'Akční adventura', year: 2025 },
+            { id: 'ps5-alan-wake2', title: 'Alan Wake 2', platform: 'PS5', genre: 'Horor', year: 2023 },
+            { id: 'ps5-cp2077-pl', title: 'Cyberpunk 2077: Phantom Liberty', platform: 'PS5', genre: 'Akční RPG', year: 2023 },
+            { id: 'ps5-expedition33', title: 'Clair Obscur: Expedition 33', platform: 'PS5', genre: 'JRPG / Tahové RPG', year: 2025 },
+            { id: 'ps5-mh-wilds', title: 'Monster Hunter Wilds', platform: 'PS5', genre: 'Akční RPG', year: 2025 },
+            { id: 'ps5-re4r', title: 'Resident Evil 4 Remake', platform: 'PS5', genre: 'Horor / Akční', year: 2023 },
+            { id: 'ps5-sh2r', title: 'Silent Hill 2 Remake', platform: 'PS5', genre: 'Horor', year: 2024 },
+            { id: 'ps5-tlou1', title: 'The Last of Us Part I', platform: 'PS5', genre: 'Akční adventura', year: 2022 },
+            { id: 'ps5-hogwarts', title: 'Hogwarts Legacy', platform: 'PS5', genre: 'Akční RPG', year: 2023 },
+            { id: 'ps5-split-fiction', title: 'Split Fiction', platform: 'PS5', genre: 'Kooperativní adventura', year: 2025 },
+            { id: 'ps5-it-takes-two', title: 'It Takes Two', platform: 'PS5', genre: 'Kooperativní adventura', year: 2021 },
+            { id: 'ps5-indiana-jones', title: 'Indiana Jones and the Great Circle', platform: 'PS5', genre: 'Akční adventura', year: 2025 },
+            { id: 'ps5-doom-dark-ages', title: 'Doom: The Dark Ages', platform: 'PS5', genre: 'Střílečka', year: 2025 },
+
+            // PlayStation 4 (22 her)
+            { id: 'ps4-tlou2', title: 'The Last of Us Part II', platform: 'PS4', genre: 'Akční adventura', year: 2020 },
+            { id: 'ps4-gow-2018', title: 'God of War (2018)', platform: 'PS4', genre: 'Akční adventura', year: 2018 },
+            { id: 'ps4-got', title: 'Ghost of Tsushima', platform: 'PS4', genre: 'Akční adventura', year: 2020 },
+            { id: 'ps4-bloodborne', title: 'Bloodborne', platform: 'PS4', genre: 'Akční RPG', year: 2015 },
+            { id: 'ps4-rdr2', title: 'Red Dead Redemption 2', platform: 'PS4', genre: 'Akční / Open-world', year: 2018 },
+            { id: 'ps4-spiderman', title: "Marvel's Spider-Man", platform: 'PS4', genre: 'Akční adventura', year: 2018 },
+            { id: 'ps4-hzd', title: 'Horizon Zero Dawn', platform: 'PS4', genre: 'Akční RPG', year: 2017 },
+            { id: 'ps4-uncharted4', title: "Uncharted 4: A Thief's End", platform: 'PS4', genre: 'Akční adventura', year: 2016 },
+            { id: 'ps4-uncharted-ll', title: 'Uncharted: The Lost Legacy', platform: 'PS4', genre: 'Akční adventura', year: 2017 },
+            { id: 'ps4-days-gone', title: 'Days Gone', platform: 'PS4', genre: 'Akční adventura', year: 2019 },
+            { id: 'ps4-death-stranding', title: 'Death Stranding', platform: 'PS4', genre: 'Akční adventura', year: 2019 },
+            { id: 'ps4-ff7-remake', title: 'Final Fantasy VII Remake', platform: 'PS4', genre: 'JRPG', year: 2020 },
+            { id: 'ps4-sekiro', title: 'Sekiro: Shadows Die Twice', platform: 'PS4', genre: 'Akční', year: 2019 },
+            { id: 'ps4-witcher3', title: 'The Witcher 3: Wild Hunt', platform: 'PS4', genre: 'RPG', year: 2015 },
+            { id: 'ps4-gtav', title: 'Grand Theft Auto V', platform: 'PS4', genre: 'Akční / Open-world', year: 2014 },
+            { id: 'ps4-p5r', title: 'Persona 5 Royal', platform: 'PS4', genre: 'JRPG', year: 2020 },
+            { id: 'ps4-mhw', title: 'Monster Hunter: World', platform: 'PS4', genre: 'Akční RPG', year: 2018 },
+            { id: 'ps4-crash-nst', title: 'Crash Bandicoot N. Sane Trilogy', platform: 'PS4', genre: 'Plošinovka', year: 2017 },
+            { id: 'ps4-ratchet-2016', title: 'Ratchet & Clank (2016)', platform: 'PS4', genre: 'Plošinovka / Akční', year: 2016 },
+            { id: 'ps4-sotc', title: 'Shadow of the Colossus', platform: 'PS4', genre: 'Akční adventura', year: 2018 },
+            { id: 'ps4-detroit', title: 'Detroit: Become Human', platform: 'PS4', genre: 'Interaktivní drama', year: 2018 },
+            { id: 'ps4-infamous-ss', title: 'inFAMOUS Second Son', platform: 'PS4', genre: 'Akční adventura', year: 2014 },
+
+            // Xbox Series X|S & One (24 her)
+            { id: 'xbox-halo-infinite', title: 'Halo Infinite', platform: 'Xbox', genre: 'Střílečka', year: 2021 },
+            { id: 'xbox-halo-mcc', title: 'Halo: The Master Chief Collection', platform: 'Xbox', genre: 'Střílečka', year: 2014 },
+            { id: 'xbox-forza-h6', title: 'Forza Horizon 6', platform: 'Xbox', genre: 'Závodní', year: 2026 },
+            { id: 'xbox-forza-h5', title: 'Forza Horizon 5', platform: 'Xbox', genre: 'Závodní', year: 2021 },
+            { id: 'xbox-forza-h4', title: 'Forza Horizon 4', platform: 'Xbox', genre: 'Závodní', year: 2018 },
+            { id: 'xbox-forza-ms', title: 'Forza Motorsport', platform: 'Xbox', genre: 'Závodní', year: 2023 },
+            { id: 'xbox-gears-eday', title: 'Gears of War: E-Day', platform: 'Xbox', genre: 'Střílečka / Akční', year: 2026 },
+            { id: 'xbox-gears5', title: 'Gears 5', platform: 'Xbox', genre: 'Střílečka / Akční', year: 2019 },
+            { id: 'xbox-starfield', title: 'Starfield', platform: 'Xbox', genre: 'Akční RPG', year: 2023 },
+            { id: 'xbox-avowed', title: 'Avowed', platform: 'Xbox', genre: 'Akční RPG', year: 2025 },
+            { id: 'xbox-outer-worlds2', title: 'The Outer Worlds 2', platform: 'Xbox', genre: 'Akční RPG', year: 2025 },
+            { id: 'xbox-indiana-jones', title: 'Indiana Jones and the Great Circle', platform: 'Xbox', genre: 'Akční adventura', year: 2024 },
+            { id: 'xbox-south-of-midnight', title: 'South of Midnight', platform: 'Xbox', genre: 'Akční adventura', year: 2025 },
+            { id: 'xbox-hellblade2', title: "Senua's Saga: Hellblade II", platform: 'Xbox', genre: 'Akční adventura', year: 2024 },
+            { id: 'xbox-stalker2', title: 'S.T.A.L.K.E.R. 2: Heart of Chornobyl', platform: 'Xbox', genre: 'Střílečka / Horor', year: 2024 },
+            { id: 'xbox-msfs2024', title: 'Microsoft Flight Simulator 2024', platform: 'Xbox', genre: 'Simulátor', year: 2024 },
+            { id: 'xbox-sea-of-thieves', title: 'Sea of Thieves', platform: 'Xbox', genre: 'Akční adventura', year: 2018 },
+            { id: 'xbox-hifi-rush', title: 'Hi-Fi Rush', platform: 'Xbox', genre: 'Akční / Rytmická', year: 2023 },
+            { id: 'xbox-ori-wotw', title: 'Ori and the Will of the Wisps', platform: 'Xbox', genre: 'Plošinovka / Metroidvania', year: 2020 },
+            { id: 'xbox-ori-bf', title: 'Ori and the Blind Forest', platform: 'Xbox', genre: 'Plošinovka / Metroidvania', year: 2015 },
+            { id: 'xbox-psychonauts2', title: 'Psychonauts 2', platform: 'Xbox', genre: 'Plošinovka', year: 2021 },
+            { id: 'xbox-grounded', title: 'Grounded', platform: 'Xbox', genre: 'Survival / Adventura', year: 2022 },
+            { id: 'xbox-sunset-overdrive', title: 'Sunset Overdrive', platform: 'Xbox', genre: 'Akční', year: 2014 },
+            { id: 'xbox-doom-dark-ages', title: 'Doom: The Dark Ages', platform: 'Xbox', genre: 'Střílečka', year: 2025 },
+        ];
+
+        // ============================================================
+        // 2. STAV APLIKACE, INDEXEDDB PRO OBRÁZKY & KONSTANTY
+        // ============================================================
+        const STORAGE_KEY = 'herni_knihovna_v1';
+        const THEME_KEY = 'herni_knihovna_theme';
+        const RAWG_KEY_STORAGE = 'herni_knihovna_rawg_key';
+        const SYNC_SETTINGS_KEY = 'herni_knihovna_sync_settings';
+        const SYNC_HISTORY_KEY = 'herni_knihovna_sync_history';
+        const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+<!-- ... existing code ... -->
+        function getMeta(gameId) {
+            return state.userMeta[gameId] || {
+                owned: false,
+                wishlist: false,
+                playing: false,
+                completed: false,
+                format: 'unknown',
+                rating: 0,
+                note: '',
+                logoPos: 'bottom', // top | center | bottom | below | hidden
+                logoSize: 'md', // sm | md | lg
+                coverUrl: '',
+                logoUrl: '',
+                updatedAt: 0,
+            };
+        }
+
+        function getGenreGradient(genre, platform) {
+            const g = (genre || '').toLowerCase();
+            if (g.includes('horor')) return 'from-rose-950 via-red-900 to-slate-950';
+            if (g.includes('jrpg') || g.includes('rpg')) return 'from-indigo-900 via-violet-900 to-slate-950';
+            if (g.includes('plošinovka') || g.includes('párty')) return 'from-amber-600 via-orange-600 to-rose-700';
+            if (g.includes('závodní')) return 'from-cyan-700 via-blue-800 to-slate-950';
+            if (platform === 'Switch 2') return 'from-[#880015] via-rose-900 to-slate-950';
+            if (platform === 'Switch') return 'from-[#c00010] via-red-800 to-slate-950';
+            if (platform === 'PS4') return 'from-[#002868] via-blue-900 to-slate-950';
+            if (platform === 'Xbox') return 'from-[#107C10] via-emerald-900 to-slate-950';
+            return 'from-[#00439C] via-indigo-900 to-slate-950';
+        }
+<!-- ... existing code ... -->
+        // ============================================================
+        // 6. VYKRESLOVÁNÍ KARET HER (REALISTICKÉ KRABIČKY 3:4 + LOGO)
+        // ============================================================
+        function createGameCardHTML(game) {
+            const meta = getMeta(game.id);
+            const gradient = getGenreGradient(game.genre, game.platform);
+            const coverSrc = getEffectiveCover(game.id);
+            const logoSrc = getEffectiveLogo(game.id);
+            const logoPos = meta.logoPos || 'bottom';
+            const logoSize = meta.logoSize || 'md';
+            const logoTextStyle = getGenreLogoStyle(game.genre);
+
+            // Velikost loga
+            const logoImgHeight = logoSize === 'sm' ? 'max-h-9' : logoSize === 'lg' ? 'max-h-20' : 'max-h-14';
+            const logoTextSize = logoSize === 'sm' ? 'text-[10px]' : logoSize === 'lg' ? 'text-sm' : 'text-[11px] sm:text-xs';
+
+            // Ikonická horní lišta krabičky pro všech 5 platforem
+            let boxHeader = '';
+            if (game.platform === 'Switch') {
+                boxHeader = `<div class="h-5 bg-switch flex items-center justify-between px-2 shrink-0">
+                        <span class="text-[8px] font-black tracking-wider text-white uppercase">Nintendo Switch</span>
+                        <svg class="w-3 h-3 text-white shrink-0" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="4" width="8" height="16" rx="3"/><rect x="13" y="4" width="8" height="16" rx="3" opacity="0.6"/></svg>
+                   </div>`;
+            } else if (game.platform === 'Switch 2') {
+                boxHeader = `<div class="h-5 bg-switch2 border-b border-black/40 flex items-center justify-between px-2 shrink-0">
+                        <span class="text-[9px] font-black tracking-widest text-white">SWITCH 2</span>
+                        <span class="px-1 rounded bg-black/35 text-[7px] font-black text-white">2</span>
+                   </div>`;
+            } else if (game.platform === 'PS4') {
+                boxHeader = `<div class="h-5 bg-ps4 flex items-center justify-between px-2 shrink-0">
+                        <span class="text-[9px] font-black tracking-widest text-white">PS4</span>
+                        <span class="text-[8px] font-semibold text-white/85">PlayStation</span>
+                   </div>`;
+            } else if (game.platform === 'Xbox') {
+                // Zelená horní lišta krabičky Xbox s jednoduchým SVG symbolem bez duplicitních ID
+                boxHeader = `<div class="h-5 bg-xbox flex items-center justify-between px-2 shrink-0">
+                        <span class="text-[9px] font-black tracking-widest text-white">XBOX</span>
+                        <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9.5" fill="#ffffff" stroke="#107C10" stroke-width="1"/>
+                            <path d="M5.8 5.2 Q12 9.8 19.8 16.9M18.2 5.2 Q12 9.8 4.2 16.9" stroke="#107C10" stroke-width="2.4" stroke-linecap="round"/>
+                        </svg>
+                   </div>`;
+            } else {
+                boxHeader = `<div class="h-5 bg-white border-b-2 border-ps5 flex items-center justify-between px-2 shrink-0">
+                        <span class="text-[9px] font-black tracking-widest text-slate-900">PS5</span>
+                        <span class="text-[8px] font-bold text-ps5">PlayStation</span>
+                   </div>`;
+            }
+
+            // Vrstva loga na obalu (nahoře / uprostřed / dole)
+            let logoOverlay = '';
+            if (logoPos === 'top' || logoPos === 'bottom' || logoPos === 'center') {
+                const posCls = logoPos === 'center'
+                    ? 'inset-0 flex items-center justify-center p-2.5'
+                    : logoPos === 'top'
+                        ? 'inset-x-0 top-0 p-2 bg-gradient-to-b from-black/80 via-black/35 to-transparent'
+                        : 'inset-x-0 bottom-0 p-2 bg-gradient-to-t from-black/85 via-black/45 to-transparent';
+                if (logoSrc) {
+                    logoOverlay = `<div class="absolute ${posCls} pointer-events-none">
+                        <img src="${escapeHtml(logoSrc)}" alt="${escapeHtml(game.title)}" class="${logoImgHeight} max-w-full object-contain mx-auto drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]" onerror="this.style.display='none'">
+                    </div>`;
+                } else {
+                    logoOverlay = `<div class="absolute ${posCls} pointer-events-none text-center">
+                        <div class="${logoTextSize} leading-tight logo-shadow line-clamp-3 ${logoTextStyle}">${escapeHtml(game.title)}</div>
+                    </div>`;
+                }
+            }
+
+            // Odznak NOVÉ vlevo nahoře (pro hry přidané měsíční synchronizací)
+            const newBadge = game.isNew
+                ? `<span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-indigo-600 text-white text-[8px] font-black tracking-wider shadow-md z-10">NOVÉ</span>`
+                : '';
+
+            // Odznaky stavů v rohu obalu
+            const cornerBadges = `
+                <div class="absolute top-1.5 right-1.5 flex flex-col gap-1 z-10">
+                    ${meta.owned ? `<span class="w-5 h-5 rounded-full bg-emerald-500 text-white text-[10px] font-black flex items-center justify-center shadow-md" title="Mám">✓</span>` : ''}
+                    ${meta.wishlist ? `<span class="w-5 h-5 rounded-full bg-amber-500 text-white text-[10px] font-black flex items-center justify-center shadow-md" title="Chci koupit">♥</span>` : ''}
+                    ${meta.playing ? `<span class="w-5 h-5 rounded-full bg-sky-500 text-white text-[9px] font-black flex items-center justify-center shadow-md" title="Rozehráno">▶</span>` : ''}
+                    ${meta.completed ? `<span class="w-5 h-5 rounded-full bg-violet-600 text-white text-[10px] font-black flex items-center justify-center shadow-md" title="Dohráno">★</span>` : ''}
+                </div>
+            `;
+
+            const chipBase = 'status-chip h-8 rounded-lg text-[10px] font-bold flex items-center justify-center border transition-all active:scale-95';
+
+            const ownedClass = meta.owned
+                ? 'bg-emerald-500 text-white border-emerald-500'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700';
+            const wishlistClass = meta.wishlist
+                ? 'bg-amber-500 text-white border-amber-500'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700';
+            const playingClass = meta.playing
+                ? 'bg-sky-500 text-white border-sky-500'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700';
+            const completedClass = meta.completed
+                ? 'bg-violet-600 text-white border-violet-600'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700';
+
+            return `
+                <article class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-2 shadow-sm flex flex-col gap-2">
+                    <!-- Realistická krabička 3:4 -->
+                    <div class="game-box rounded-xl overflow-hidden shadow-md flex flex-col cursor-pointer open-detail-trigger bg-gradient-to-br ${gradient} relative" data-id="${escapeHtml(game.id)}">
+                        ${boxHeader}
+                        <div class="relative flex-1 overflow-hidden">
+                            ${coverSrc
+                                ? `<img src="${escapeHtml(coverSrc)}" alt="${escapeHtml(game.title)}" class="w-full h-full object-cover" onerror="this.style.display='none'">`
+                                : `<div class="absolute inset-0 flex items-center justify-center opacity-20">
+                                        <span class="text-5xl font-black text-white tracking-tighter">${escapeHtml(getMonogram(game.title))}</span>
+                                   </div>`
+                            }
+                            ${newBadge}
+                            ${cornerBadges}
+                            ${logoOverlay}
+                        </div>
+                    </div>
+
+                    <!-- Logo pod obalem nebo krátký titulek -->
+                    <div class="px-0.5 cursor-pointer open-detail-trigger" data-id="${escapeHtml(game.id)}">
+                        ${logoPos === 'below' && logoSrc
+                            ? `<img src="${escapeHtml(logoSrc)}" alt="${escapeHtml(game.title)}" class="h-6 max-w-full object-contain mb-0.5">`
+                            : `<h3 class="text-[11px] font-extrabold leading-tight line-clamp-1 text-slate-900 dark:text-slate-100">${escapeHtml(game.title)}</h3>`
+                        }
+                        <div class="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400">
+                            <span class="truncate">${escapeHtml(game.genre.split('/')[0].trim())} • ${game.year}</span>
+                            ${meta.rating > 0 ? `<span class="font-bold text-amber-500 shrink-0 ml-1">★${meta.rating}</span>` : ''}
+                        </div>
+                    </div>
+
+                    <!-- 4 kompaktní přepínače stavů -->
+                    <div class="grid grid-cols-4 gap-1">
+                        <button class="${chipBase} ${ownedClass}" data-action="toggle" data-id="${escapeHtml(game.id)}" data-key="owned" title="Mám">✓</button>
+                        <button class="${chipBase} ${wishlistClass}" data-action="toggle" data-id="${escapeHtml(game.id)}" data-key="wishlist" title="Chci koupit">♥</button>
+                        <button class="${chipBase} ${playingClass}" data-action="toggle" data-id="${escapeHtml(game.id)}" data-key="playing" title="Rozehrané">▶</button>
+                        <button class="${chipBase} ${completedClass}" data-action="toggle" data-id="${escapeHtml(game.id)}" data-key="completed" title="Dohrané">★</button>
+                    </div>
+                </article>
+            `;
+        }
+
+        function getFilteredCatalogGames() {
+            const q = state.search.trim().toLowerCase();
+            return getAllGames().filter(g => {
+                if (state.platformFilter === 'NEW') {
+                    if (!g.isNew) return false;
+                } else if (state.platformFilter !== 'all' && g.platform !== state.platformFilter) {
+                    return false;
+                }
+                if (q && !g.title.toLowerCase().includes(q) && !g.genre.toLowerCase().includes(q) && !g.platform.toLowerCase().includes(q)) return false;
+                return true;
+            });
+        }
+
+        function renderCatalog() {
+            const all = getAllGames();
+            const newCount = all.filter(g => g.isNew).length;
+            const banner = document.getElementById('catalog-new-banner');
+            if (banner) {
+                banner.classList.toggle('hidden', newCount === 0);
+                if (newCount > 0) {
+                    document.getElementById('catalog-new-banner-text').textContent = `Nově přidáno: ${newCount} her z poslední aktualizace`;
+                }
+            }
+            const grid = document.getElementById('catalog-grid');
+            const list = getFilteredCatalogGames();
+            if (list.length === 0) {
+                grid.innerHTML = `<div class="col-span-full py-12 text-center text-sm text-slate-500 dark:text-slate-400">Žádná hra neodpovídá filtru.</div>`;
+                return;
+            }
+            grid.innerHTML = list.map(createGameCardHTML).join('');
+        }
+<!-- ... existing code ... -->
+        function renderStats() {
+            const all = getAllGames();
+            const calc = (list) => {
+                const s = { total: list.length, owned: 0, wishlist: 0, playing: 0, completed: 0, physical: 0, digital: 0 };
+                list.forEach(g => {
+                    const m = getMeta(g.id);
+                    if (m.owned) s.owned++;
+                    if (m.wishlist) s.wishlist++;
+                    if (m.playing) s.playing++;
+                    if (m.completed) s.completed++;
+                    if (m.owned && m.format === 'physical') s.physical++;
+                    if (m.owned && m.format === 'digital') s.digital++;
+                });
+                return s;
+            };
+
+            const total = calc(all);
+            const platforms = [
+                { name: 'Nintendo Switch', data: calc(all.filter(g => g.platform === 'Switch')), bar: 'bg-switch', badge: 'text-switch' },
+                { name: 'Nintendo Switch 2', data: calc(all.filter(g => g.platform === 'Switch 2')), bar: 'bg-switch2', badge: 'text-switch2' },
+                { name: 'PlayStation 5', data: calc(all.filter(g => g.platform === 'PS5')), bar: 'bg-ps5', badge: 'text-ps5' },
+                { name: 'PlayStation 4', data: calc(all.filter(g => g.platform === 'PS4')), bar: 'bg-ps4', badge: 'text-ps4' },
+                { name: 'Xbox (Series X|S / One)', data: calc(all.filter(g => g.platform === 'Xbox')), bar: 'bg-xbox', badge: 'text-xbox', span: 'sm:col-span-2' },
+            ];
+            const pct = (part, whole) => whole > 0 ? Math.round((part / whole) * 100) : 0;
+
+            const customCoversCount = all.filter(g => Boolean(getEffectiveCover(g.id))).length;
+            const customLogosCount = all.filter(g => Boolean(getEffectiveLogo(g.id))).length;
+
+            const container = document.getElementById('tab-stats');
+            if (!container) return;
+            container.innerHTML = `
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                        <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Vlastním</p>
+                        <p class="text-2xl font-black text-emerald-500 mt-1">${total.owned}</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                        <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Chci koupit</p>
+                        <p class="text-2xl font-black text-amber-500 mt-1">${total.wishlist}</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                        <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Rozehráno</p>
+                        <p class="text-2xl font-black text-sky-500 mt-1">${total.playing}</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                        <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Dohráno</p>
+                        <p class="text-2xl font-black text-violet-500 mt-1">${total.completed}</p>
+                    </div>
+                </div>
+
+                <!-- Rozpad podle všech 5 platforem -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    ${platforms.map(p => `
+                        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2 ${p.span || ''}">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-xs font-extrabold ${p.badge}">${p.name}</h3>
+                                <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">${p.data.owned} / ${p.data.total} vlastním</span>
+                            </div>
+                            <div class="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                                <div class="h-full ${p.bar} transition-all" style="width: ${pct(p.data.owned, p.data.total)}%"></div>
+                            </div>
+                            <div class="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400">
+                                <span>Chci: <strong>${p.data.wishlist}</strong></span>
+                                <span>Hraji: <strong>${p.data.playing}</strong></span>
+                                <span>Dohráno: <strong>${p.data.completed}</strong></span>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+
+                <!-- Fyzické vs Digitální -->
+                <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5">
+                    <h3 class="text-sm font-extrabold">Fyzické vs. digitální kopie</h3>
+                    <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                        <span>Fyzické: <strong class="text-slate-900 dark:text-slate-100">${total.physical}</strong></span>
+                        <span>Digitální: <strong class="text-slate-900 dark:text-slate-100">${total.digital}</strong></span>
+                    </div>
+                    <div class="h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden flex">
+                        <div class="h-full bg-indigo-500 transition-all" style="width: ${pct(total.physical, total.physical + total.digital)}%"></div>
+                        <div class="h-full bg-cyan-500 transition-all" style="width: ${pct(total.digital, total.physical + total.digital)}%"></div>
+                    </div>
+                </div>
+
+                <!-- Vlastní obaly a loga -->
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                        <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Vlastní fotky krabiček</p>
+                        <p class="text-2xl font-black text-indigo-500 mt-1">${customCoversCount}</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                        <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Vlastní loga her</p>
+                        <p class="text-2xl font-black text-pink-500 mt-1">${customLogosCount}</p>
+                    </div>
+                </div>
+            `;
+        }
+<!-- ... existing code ... -->
+                    <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-200/70 dark:border-slate-700/70">
+                        <label class="h-10 px-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+                            ✨ Nahrát logo (PNG)
+                            <input id="detail-logo-file" type="file" accept="image/*" class="hidden">
+                        </label>
+                        <select id="detail-logo-pos" class="h-10 px-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold">
+                            <option value="top" ${logoPos === 'top' ? 'selected' : ''}>Logo: Nahoře</option>
+                            <option value="center" ${logoPos === 'center' ? 'selected' : ''}>Logo: Uprostřed</option>
+                            <option value="bottom" ${logoPos === 'bottom' ? 'selected' : ''}>Logo: Dole</option>
+                            <option value="below" ${logoPos === 'below' ? 'selected' : ''}>Logo: Pod obalem</option>
+                            <option value="hidden" ${logoPos === 'hidden' ? 'selected' : ''}>Logo: Skrýt</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        ${['sm', 'md', 'lg'].map(sz => `
+                            <button type="button" data-logo-size="${sz}" class="detail-logo-size-btn h-8 rounded-lg text-[10px] font-bold border ${
+                                (meta.logoSize || 'md') === sz
+                                    ? 'bg-indigo-600 text-white border-indigo-600'
+                                    : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                            }">Velikost: ${sz === 'sm' ? 'Malé' : sz === 'lg' ? 'Velké' : 'Střední'}</button>
+                        `).join('')}
+                    </div>
+<!-- ... existing code ... -->
+            document.getElementById('detail-logo-pos').addEventListener('change', (e) => {
+                state.userMeta[gameId] = { ...getMeta(gameId), logoPos: e.target.value, updatedAt: Date.now() };
+                persistData();
+                renderAll();
+            });
+            body.querySelectorAll('.detail-logo-size-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.userMeta[gameId] = { ...getMeta(gameId), logoSize: btn.dataset.logoSize, updatedAt: Date.now() };
+                    persistData();
+                    openDetailModal(gameId);
+                    renderAll();
+                });
+            });
+<!-- ... existing code ... -->
+        // ============================================================
+        // 9. MĚSÍČNÍ SYNCHRONIZACE KATALOGU (RAWG API + VZDÁLENÝ JSON)
+        // ============================================================
+        function getSyncSettings() {
+            try {
+                const raw = localStorage.getItem(SYNC_SETTINGS_KEY);
+                const parsed = raw ? JSON.parse(raw) : {};
+                return {
+                    autoEnabled: parsed.autoEnabled !== false,
+                    jsonUrl: parsed.jsonUrl || '',
+                    platforms: Array.isArray(parsed.platforms) ? parsed.platforms : ['Switch', 'Switch 2', 'PS5', 'PS4', 'Xbox'],
+                    minRating: Number(parsed.minRating) || 70,
+                    limitPerPlat: Number(parsed.limitPerPlat) || 10,
+                    lastSyncAt: Number(parsed.lastSyncAt) || 0,
+                };
+            } catch {
+                return { autoEnabled: true, jsonUrl: '', platforms: ['Switch', 'Switch 2', 'PS5', 'PS4', 'Xbox'], minRating: 70, limitPerPlat: 10, lastSyncAt: 0 };
+            }
+        }
+
+        function saveSyncSettings(s) {
+            localStorage.setItem(SYNC_SETTINGS_KEY, JSON.stringify(s));
+        }
+
+        function getSyncHistory() {
+            try {
+                return JSON.parse(localStorage.getItem(SYNC_HISTORY_KEY) || '[]');
+            } catch {
+                return [];
+            }
+        }
+
+        function addSyncHistoryEntry(entry) {
+            const hist = getSyncHistory();
+            hist.unshift(entry);
+            localStorage.setItem(SYNC_HISTORY_KEY, JSON.stringify(hist.slice(0, 5)));
+        }
+
+        function normalizeTitle(str) {
+            return String(str || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        }
+
+        function copyTextFallback(text, msg) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(msg);
+            } catch {
+                showToast('Kopírování selhalo');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function renderSyncUI() {
+            const s = getSyncSettings();
+            const toggle = document.getElementById('sync-auto-toggle');
+            if (!toggle) return;
+            toggle.checked = s.autoEnabled;
+            document.getElementById('sync-json-url-input').value = s.jsonUrl;
+            document.getElementById('sync-min-rating').value = String(s.minRating);
+            document.getElementById('sync-limit-per-plat').value = String(s.limitPerPlat);
+            document.querySelectorAll('.sync-plat-cb').forEach(cb => {
+                cb.checked = s.platforms.includes(cb.value);
+            });
+
+            document.getElementById('sync-last-date').textContent = s.lastSyncAt
+                ? new Date(s.lastSyncAt).toLocaleDateString('cs-CZ')
+                : 'Nikdy';
+
+            if (!s.autoEnabled) {
+                document.getElementById('sync-next-date').textContent = 'Vypnuto';
+            } else if (!s.lastSyncAt) {
+                document.getElementById('sync-next-date').textContent = 'Dnes';
+            } else {
+                const daysLeft = Math.ceil((s.lastSyncAt + THIRTY_DAYS_MS - Date.now()) / (24 * 60 * 60 * 1000));
+                document.getElementById('sync-next-date').textContent = daysLeft <= 0 ? 'Dnes' : `Za ${daysLeft} d.`;
+            }
+
+            const newCount = getAllGames().filter(g => g.isNew).length;
+            document.getElementById('sync-added-count').textContent = String(newCount);
+
+            const histEl = document.getElementById('sync-history-list');
+            const hist = getSyncHistory();
+            if (hist.length === 0) {
+                histEl.innerHTML = `<p class="italic text-slate-400">Zatím žádná synchronizace neproběhla.</p>`;
+            } else {
+                histEl.innerHTML = hist.map(h => `
+                    <div class="flex items-center justify-between py-1 px-2 rounded-lg bg-slate-100/70 dark:bg-slate-800/50">
+                        <span>${escapeHtml(new Date(h.date).toLocaleDateString('cs-CZ'))} • ${escapeHtml(h.source)}</span>
+                        <span class="${h.error ? 'text-red-500' : 'text-emerald-600 dark:text-emerald-400'} font-bold">${h.error ? escapeHtml(h.error) : `+${h.added} her`}</span>
+                    </div>
+                `).join('');
+            }
+        }
+
+        async function runCatalogSync(isAuto = false) {
+            const s = getSyncSettings();
+            const rawgKey = (localStorage.getItem(RAWG_KEY_STORAGE) || '').trim();
+            if (!s.jsonUrl && !rawgKey) {
+                if (!isAuto) showToast('Zadej URL catalog.json nebo RAWG API klíč');
+                return;
+            }
+
+            const spinner = document.getElementById('run-sync-spinner');
+            const label = document.getElementById('run-sync-label');
+            const btn = document.getElementById('run-sync-now-btn');
+            if (spinner && label && btn) {
+                spinner.classList.remove('hidden');
+                label.textContent = 'Kontroluji novinky...';
+                btn.disabled = true;
+            }
+
+            const existingKeys = new Set(getAllGames().map(g => `${g.platform}::${normalizeTitle(g.title)}`));
+            let added = 0;
+            let sourceName = '';
+            let syncError = '';
+
+            try {
+                if (s.jsonUrl) {
+                    sourceName = 'Vzdálený JSON';
+                    const res = await fetch(s.jsonUrl);
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const data = await res.json();
+                    const list = Array.isArray(data) ? data : (Array.isArray(data.games) ? data.games : []);
+                    for (const item of list) {
+                        if (!item || !item.title || !item.platform) continue;
+                        const norm = `${item.platform}::${normalizeTitle(item.title)}`;
+                        if (existingKeys.has(norm)) continue;
+                        existingKeys.add(norm);
+                        const id = item.id || `sync-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+                        state.customGames.unshift({
+                            id,
+                            title: String(item.title),
+                            platform: String(item.platform),
+                            genre: String(item.genre || 'Akční'),
+                            year: Number(item.year) || new Date().getFullYear(),
+                            isNew: true,
+                            addedAt: Date.now(),
+                        });
+                        if (item.coverUrl) {
+                            state.userMeta[id] = { ...getMeta(id), coverUrl: String(item.coverUrl), updatedAt: Date.now() };
+                        }
+                        added++;
+                    }
+                } else if (rawgKey) {
+                    sourceName = 'RAWG API';
+                    // 186 = Xbox Series S/X, 1 = Xbox One v RAWG API
+                    const platIds = { Switch: '7', PS5: '187', PS4: '18', Xbox: '186,1', 'Switch 2': null };
+                    try {
+                        const pRes = await fetch(`https://api.rawg.io/api/platforms?key=${encodeURIComponent(rawgKey)}`);
+                        const pData = await pRes.json();
+                        const s2 = (pData?.results || []).find(p => /switch\s*2/i.test(p.name));
+                        if (s2) platIds['Switch 2'] = String(s2.id);
+                    } catch {}
+
+                    const sinceDate = new Date(s.lastSyncAt ? s.lastSyncAt : Date.now() - THIRTY_DAYS_MS).toISOString().slice(0, 10);
+                    const todayDate = new Date().toISOString().slice(0, 10);
+
+                    for (const plat of s.platforms) {
+                        const pid = platIds[plat];
+                        let url = '';
+                        if (pid) {
+                            url = `https://api.rawg.io/api/games?key=${encodeURIComponent(rawgKey)}&platforms=${pid}&dates=${sinceDate},${todayDate}&ordering=-metacritic&page_size=${s.limitPerPlat}`;
+                        } else if (plat === 'Switch 2') {
+                            url = `https://api.rawg.io/api/games?key=${encodeURIComponent(rawgKey)}&search=Switch+2&dates=${sinceDate},${todayDate}&page_size=${s.limitPerPlat}`;
+                        }
+                        if (!url) continue;
+                        const res = await fetch(url);
+                        if (!res.ok) continue;
+                        const data = await res.json();
+                        for (const g of (data?.results || [])) {
+                            if (s.minRating > 0 && g.metacritic && g.metacritic < s.minRating) continue;
+                            const norm = `${plat}::${normalizeTitle(g.name)}`;
+                            if (existingKeys.has(norm)) continue;
+                            existingKeys.add(norm);
+                            const id = `rawg-${plat.replace(/\s+/g, '')}-${g.id}`;
+                            state.customGames.unshift({
+                                id,
+                                title: g.name,
+                                platform: plat,
+                                genre: g.genres?.[0]?.name || 'Akční',
+                                year: g.released ? Number(g.released.slice(0, 4)) : new Date().getFullYear(),
+                                isNew: true,
+                                addedAt: Date.now(),
+                            });
+                            if (g.background_image) {
+                                state.userMeta[id] = { ...getMeta(id), coverUrl: g.background_image, updatedAt: Date.now() };
+                            }
+                            added++;
+                        }
+                    }
+                }
+                s.lastSyncAt = Date.now();
+                saveSyncSettings(s);
+                if (added > 0) {
+                    persistData();
+                    renderAll();
+                    showToast(`Přidáno ${added} nových her do katalogu!`);
+                } else if (!isAuto) {
+                    showToast('Katalog je aktuální, žádné nové hry.');
+                }
+            } catch (e) {
+                syncError = e?.message || 'Chyba sítě';
+                if (!isAuto) showToast(`Chyba aktualizace: ${syncError}`);
+            } finally {
+                addSyncHistoryEntry({ date: Date.now(), source: sourceName || 'Neznámý', added, error: syncError });
+                renderSyncUI();
+                if (spinner && label && btn) {
+                    spinner.classList.add('hidden');
+                    label.textContent = 'Zkontrolovat nové hry teď';
+                    btn.disabled = false;
+                }
+            }
+        }
+<!-- ... existing code ... -->
+            // RAWG API klíč
+            const rawgInput = document.getElementById('rawg-api-key-input');
+            rawgInput.value = localStorage.getItem(RAWG_KEY_STORAGE) || '';
+            document.getElementById('save-rawg-key-btn').addEventListener('click', () => {
+                localStorage.setItem(RAWG_KEY_STORAGE, rawgInput.value.trim());
+                showToast('RAWG API klíč uložen');
+            });
+
+            // Vyčištění štítků NOVÉ
+            document.getElementById('clear-new-badges-btn')?.addEventListener('click', () => {
+                state.customGames.forEach(g => { delete g.isNew; });
+                persistData();
+                renderAll();
+                renderSyncUI();
+                showToast('Štítky NOVÉ byly vyčištěny');
+            });
+
+            // Handlery pro měsíční synchronizaci
+            document.getElementById('save-sync-settings-btn').addEventListener('click', () => {
+                const platforms = Array.from(document.querySelectorAll('.sync-plat-cb:checked')).map(cb => cb.value);
+                const prev = getSyncSettings();
+                saveSyncSettings({
+                    ...prev,
+                    autoEnabled: document.getElementById('sync-auto-toggle').checked,
+                    jsonUrl: document.getElementById('sync-json-url-input').value.trim(),
+                    platforms,
+                    minRating: Number(document.getElementById('sync-min-rating').value) || 0,
+                    limitPerPlat: Number(document.getElementById('sync-limit-per-plat').value) || 10,
+                });
+                renderSyncUI();
+                showToast('Nastavení aktualizace uloženo');
+            });
+            document.getElementById('sync-auto-toggle').addEventListener('change', (e) => {
+                const prev = getSyncSettings();
+                saveSyncSettings({ ...prev, autoEnabled: e.target.checked });
+                renderSyncUI();
+            });
+            document.getElementById('run-sync-now-btn').addEventListener('click', () => runCatalogSync(false));
+
+            document.getElementById('copy-catalog-json-btn').addEventListener('click', () => {
+                const sample = JSON.stringify({
+                    updatedAt: new Date().toISOString(),
+                    games: [
+                        { id: 'sw2-example', title: 'Nová hra', platform: 'Switch 2', genre: 'Akční', year: 2026, coverUrl: '' }
+                    ]
+                }, null, 2);
+                copyTextFallback(sample, 'Ukázka catalog.json zkopírována');
+            });
+            document.getElementById('copy-gh-action-btn').addEventListener('click', () => {
+                const yaml = `name: Update catalog.json
+on:
+  schedule:
+    - cron: '0 6 1 * *'
+  workflow_dispatch:
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -s "https://api.rawg.io/api/games?key=\${{ secrets.RAWG_API_KEY }}&platforms=7,187,18,186,1&ordering=-released&page_size=20" > rawg_latest.json
+      - run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A && git commit -m "Monthly catalog update" || true
+          git push`;
+                copyTextFallback(yaml, 'GitHub Actions YAML zkopírován');
+            });
+<!-- ... existing code ... -->
+        // ============================================================
+        // 10. INICIALIZACE
+        // ============================================================
+        const savedTheme = localStorage.getItem(THEME_KEY);
+        applyTheme(savedTheme ? savedTheme === 'dark' : true);
+        loadLocal();
+        bindEvents();
+        renderSyncUI();
+        loadAllImagesFromIDB().then(() => renderAll());
+        initFirebase();
+
+        // Automatická měsíční kontrola na pozadí (pokud uplynulo >= 30 dní)
+        const _syncCfg = getSyncSettings();
+        const _hasSource = Boolean(_syncCfg.jsonUrl || localStorage.getItem(RAWG_KEY_STORAGE));
+        if (_syncCfg.autoEnabled && _hasSource && (Date.now() - _syncCfg.lastSyncAt >= THIRTY_DAYS_MS)) {
+            setTimeout(() => runCatalogSync(true), 1200);
+        }
+    </script>
+</body>
+</html>
